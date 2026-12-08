@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pangya 3D - Blue Lagoon Hole 1</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Top-Left: Course & Stroke Info -->
+  <div id="hud-top-left" class="hud-panel">
+    <div class="course-title">Blue Lagoon &nbsp;<span>Hole 1 / Par 4</span></div>
+    <div class="stroke-info">Stroke: <strong id="stroke-count">1</strong> &nbsp;|&nbsp; Zone: <strong id="zone-name">Tee Box</strong></div>
+  </div>
+
+  <!-- Top-Center: Distance & Elevation -->
+  <div id="hud-top-center">
+    <div class="flag-badge">
+      <span id="dist-to-hole">380y</span>
+      <span class="elev-sep">/</span>
+      <span id="elev-to-hole">0.00m</span>
+    </div>
+  </div>
+
+  <!-- Top-Right: Wind & Minimap -->
+  <div id="hud-top-right">
+    <div class="wind-box hud-panel">
+      <div class="wind-compass">
+        <div id="wind-arrow" class="wind-arrow">▲</div>
+      </div>
+      <div class="wind-text"><span id="wind-speed">3.2</span> m/s</div>
+    </div>
+    <canvas id="minimap" width="130" height="170"></canvas>
+  </div>
+
+  <!-- Center Notification (PANGYA!, Nice Shot, Water Hazard, etc.) -->
+  <div id="center-banner" class="hidden">PANGYA!</div>
+
+  <!-- Bottom HUD: Club, Spin Ball, 3-Click Power Gauge -->
+  <div id="hud-bottom">
+    <div class="club-spin-group">
+      <div class="club-badge" id="club-display">
+        <div class="club-name" id="club-name">1W</div>
+        <div class="club-max" id="club-max">230y</div>
+      </div>
+      <div class="spin-control" title="คลิกเพื่อปรับจุดตี (Top/Back/Side Spin)">
+        <div class="spin-ball" id="spin-ball">
+          <div class="spin-dot" id="spin-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gauge-wrapper">
+      <div class="gauge-labels">
+        <span id="gauge-hint">กด Space หรือ คลิก เพื่อเริ่มตี</span>
+        <span id="gauge-power-text">0%</span>
+      </div>
+      <div class="gauge-bar" id="gauge-bar">
+        <div class="gauge-impact-zone" id="gauge-impact-zone"></div>
+        <div class="gauge-pangya-spot" id="gauge-pangya-spot"></div>
+        <div class="gauge-fill" id="gauge-fill"></div>
+        <div class="gauge-power-marker" id="gauge-power-marker"></div>
+        <div class="gauge-cursor" id="gauge-cursor"></div>
+      </div>
+      <div class="gauge-ticks">
+        <span>0y</span>
+        <span id="tick-mid">115y</span>
+        <span id="tick-max">230y</span>
+      </div>
+    </div>
+
+    <div class="controls-help hud-panel">
+      <div><b>A/D</b> หรือ <b>←/→</b>: เล็ง</div>
+      <div><b>W/S</b> หรือ <b>↑/↓</b>: เปลี่ยนไม้</div>
+      <div><b>V</b>: สลับมุมกล้อง</div>
+      <div><b>Space</b>: ตี (3 จังหวะ)</div>
+    </div>
+  </div>
+
+  <!-- Scorecard Modal -->
+  <div id="scorecard-modal" class="hidden">
+    <div class="scorecard-box">
+      <h1 id="score-title">BIRDIE!</h1>
+      <p id="score-subtitle">Blue Lagoon - Hole 1 (Par 4)</p>
+      <div class="score-details">
+        <div>จำนวนครั้งที่ตี (Strokes): <strong id="final-strokes">3</strong></div>
+        <div>คะแนน (Score): <strong id="final-score">-1</strong></div>
+      </div>
+      <button id="play-again-btn">เล่นใหม่อีกครั้ง (Play Again)</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
