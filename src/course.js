@@ -34,49 +34,20 @@ export function getZoneAt(x, z) {
   return { name: 'Water', friction: 0.5, bounce: 0.0, powerMult: 0.0 };
 }
 
-function createGrassTexture(color1, color2, repeatX = 1, repeatY = 1) {
+function createStripedGrassTexture(color1, color2, repeatX = 1, repeatY = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const stripeH = 32;
   for (let y = 0; y < 256; y += stripeH) {
-    const grad = ctx.createLinearGradient(0, y, 0, y + stripeH);
-    const c = (y / stripeH) % 2 === 0 ? color1 : color2;
-    grad.addColorStop(0, c);
-    grad.addColorStop(1, color2);
-    ctx.fillStyle = grad;
+    ctx.fillStyle = (y / stripeH) % 2 === 0 ? color1 : color2;
     ctx.fillRect(0, y, 256, stripeH);
-  }
-  // Subtle grass grain
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  for (let i = 0; i < 600; i++) {
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createSandTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createRadialGradient(128, 128, 20, 128, 128, 128);
-  grad.addColorStop(0, '#fae5a5');
-  grad.addColorStop(1, '#e6c878');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = 'rgba(180, 140, 70, 0.18)';
-  for (let i = 0; i < 900; i++) {
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -98,9 +69,7 @@ function createMushroomCapTexture() {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   });
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return new THREE.CanvasTexture(canvas);
 }
 
 function createSkyTexture() {
@@ -115,84 +84,82 @@ function createSkyTexture() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  // Soft clouds
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
   const clouds = [[100, 180, 45], [140, 175, 55], [190, 185, 40], [340, 140, 50], [390, 135, 60], [440, 145, 38]];
   clouds.forEach(([x, y, r]) => {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   });
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return new THREE.CanvasTexture(canvas);
 }
 
 export function buildCourse(scene) {
   const group = new THREE.Group();
 
   // Sky Dome
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(750, 32, 20),
-    new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide })
-  );
+  const skyGeo = new THREE.SphereGeometry(750, 32, 20);
+  const skyMat = new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
   group.add(sky);
 
   // Ocean
-  const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(1500, 1500),
-    new THREE.MeshStandardMaterial({ color: 0x039be5, roughness: 0.2, metalness: 0.15 })
-  );
+  const oceanGeo = new THREE.PlaneGeometry(1500, 1500);
+  const oceanMat = new THREE.MeshPhongMaterial({
+    color: 0x039be5,
+    specular: 0x81d4fa,
+    shininess: 60,
+  });
+  const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(0, -1.5, -200);
-  ocean.receiveShadow = true;
   group.add(ocean);
 
   // Island Rough Base
-  const rough = new THREE.Mesh(
-    new THREE.BoxGeometry(78, 1.6, 440),
-    new THREE.MeshStandardMaterial({ map: createGrassTexture('#2e8b3c', '#257331', 6, 24), roughness: 0.92 })
-  );
+  const roughTex = createStripedGrassTexture('#2e8b3c', '#267a33', 6, 24);
+  const roughGeo = new THREE.BoxGeometry(78, 1.6, 440);
+  const roughMat = new THREE.MeshLambertMaterial({ map: roughTex });
+  const rough = new THREE.Mesh(roughGeo, roughMat);
   rough.position.set(6, -0.8, -195);
   rough.receiveShadow = true;
   group.add(rough);
 
-  // Fairway
-  const fairwayMat = new THREE.MeshStandardMaterial({
-    map: createGrassTexture('#4cd964', '#3ec456', 2, 2),
-    roughness: 0.85,
-  });
+  // Fairway with Pangya striped grass
+  const fairwayTex = createStripedGrassTexture('#4cd964', '#3ec456', 2, 2);
+  const fairwayMat = new THREE.MeshLambertMaterial({ map: fairwayTex });
   const segments = 26;
   for (let i = 0; i < segments; i++) {
     const t = i / segments;
     const z = -t * 370;
     const cx = t * 15 + Math.sin(t * Math.PI) * -12;
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.22, 24), fairwayMat);
+    const segGeo = new THREE.CylinderGeometry(16, 16, 0.22, 24);
+    const seg = new THREE.Mesh(segGeo, fairwayMat);
     seg.position.set(cx, 0.02, z);
     seg.receiveShadow = true;
     group.add(seg);
   }
 
-  // Tee Box Mat
+  // Tee Box Mat (Yellow-Blue circle)
   const teeRing = new THREE.Mesh(
     new THREE.CylinderGeometry(5.6, 5.6, 0.08, 36),
-    new THREE.MeshStandardMaterial({ color: 0xfdd835, roughness: 0.7 })
+    new THREE.MeshLambertMaterial({ color: 0xfdd835 })
   );
   teeRing.position.set(0, 0.05, 0);
-  teeRing.receiveShadow = true;
   group.add(teeRing);
 
   const teeInner = new THREE.Mesh(
     new THREE.CylinderGeometry(4.3, 4.3, 0.1, 36),
-    new THREE.MeshStandardMaterial({ color: 0x00b0ff, roughness: 0.7 })
+    new THREE.MeshLambertMaterial({ color: 0x00b0ff })
   );
   teeInner.position.set(0, 0.06, 0);
-  teeInner.receiveShadow = true;
   group.add(teeInner);
 
   // Green
+  const greenTex = createStripedGrassTexture('#69f0ae', '#5ae09d', 3, 3);
   const green = new THREE.Mesh(
     new THREE.CylinderGeometry(18, 18, 0.16, 40),
-    new THREE.MeshStandardMaterial({ map: createGrassTexture('#69f0ae', '#56d896', 3, 3), roughness: 0.75 })
+    new THREE.MeshLambertMaterial({ map: greenTex })
   );
   green.position.set(HOLE_POS.x, 0.04, HOLE_POS.z);
   green.receiveShadow = true;
@@ -201,27 +168,26 @@ export function buildCourse(scene) {
   // Hole Cup & Flag
   const cup = new THREE.Mesh(
     new THREE.CylinderGeometry(0.45, 0.45, 0.22, 16),
-    new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 })
+    new THREE.MeshBasicMaterial({ color: 0x111111 })
   );
   cup.position.set(HOLE_POS.x, 0.06, HOLE_POS.z);
   group.add(cup);
 
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.08, 0.08, 9, 8),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.5 })
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
   pole.position.set(HOLE_POS.x, 4.5, HOLE_POS.z);
-  pole.castShadow = true;
   group.add(pole);
 
   const flag = new THREE.Mesh(
     new THREE.PlaneGeometry(3.0, 1.7),
-    new THREE.MeshStandardMaterial({ color: 0xff3b30, side: THREE.DoubleSide, roughness: 0.7 })
+    new THREE.MeshBasicMaterial({ color: 0xff3b30, side: THREE.DoubleSide })
   );
   flag.position.set(HOLE_POS.x + 1.5, 8.1, HOLE_POS.z);
   group.add(flag);
 
-  // Cyan Hole Beam
+  // Pangya Cyan Hole Beam
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.24, 0.24, 130, 12),
     new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.42 })
@@ -230,26 +196,25 @@ export function buildCourse(scene) {
   group.add(beam);
 
   // Bunkers
-  const bunkerMat = new THREE.MeshStandardMaterial({ map: createSandTexture(), roughness: 0.95 });
+  const bunkerMat = new THREE.MeshLambertMaterial({ color: 0xf4dc9c });
   const b1 = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 0.12, 24), bunkerMat);
   b1.position.set(HOLE_POS.x - 18, 0.03, HOLE_POS.z + 18);
-  b1.receiveShadow = true;
   group.add(b1);
 
   const b2 = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 0.12, 24), bunkerMat);
   b2.position.set(HOLE_POS.x + 20, 0.03, HOLE_POS.z + 10);
-  b2.receiveShadow = true;
   group.add(b2);
 
-  // Giant Spotted Mushrooms
-  const capMat = new THREE.MeshStandardMaterial({ map: createMushroomCapTexture(), roughness: 0.65 });
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0xfff8e1, roughness: 0.8 });
-  [
+  // Giant Spotted Mushrooms (Right of Tee Box)
+  const capMat = new THREE.MeshLambertMaterial({ map: createMushroomCapTexture() });
+  const stemMat = new THREE.MeshLambertMaterial({ color: 0xfff8e1 });
+  const mushroomSpots = [
     { x: 18, z: -18, h: 10, r: 4.5 },
     { x: 24, z: -24, h: 14, r: 6.2 },
     { x: 15, z: -30, h: 8, r: 3.6 },
     { x: 28, z: -14, h: 11, r: 4.8 },
-  ].forEach((m) => {
+  ];
+  mushroomSpots.forEach((m) => {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, m.h, 12), stemMat);
     stem.position.set(m.x, m.h / 2, m.z);
     stem.castShadow = true;
@@ -264,42 +229,39 @@ export function buildCourse(scene) {
     group.add(cap);
   });
 
-  // Lighthouse
+  // White & Red Lighthouse
   const lhBase = new THREE.Mesh(
     new THREE.CylinderGeometry(2.4, 3.8, 22, 16),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 })
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
   lhBase.position.set(55, 10, -190);
-  lhBase.castShadow = true;
   group.add(lhBase);
 
   const lhTop = new THREE.Mesh(
     new THREE.ConeGeometry(3.1, 4.5, 16),
-    new THREE.MeshStandardMaterial({ color: 0xe53935, roughness: 0.6 })
+    new THREE.MeshLambertMaterial({ color: 0xe53935 })
   );
   lhTop.position.set(55, 23, -190);
   group.add(lhTop);
 
-  // Floating Golden Rings
-  const ringMat = new THREE.MeshStandardMaterial({
-    color: 0xffd54f,
-    emissive: 0xff8f00,
-    emissiveIntensity: 0.25,
-    metalness: 0.7,
-    roughness: 0.25,
-  });
+  // Floating Golden Rings on Fairway (like Pangya Blue Lagoon)
+  const ringMat = new THREE.MeshPhongMaterial({ color: 0xffd54f, emissive: 0xff8f00, emissiveIntensity: 0.3 });
   [-110, -165].forEach((rz, idx) => {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.35, 12, 28), ringMat);
     ring.position.set(-4 + idx * 5, 5.5, rz);
     group.add(ring);
   });
 
-  // Trees & Palm Trees
+  // Lush Trees & Palm Trees
   for (let i = 0; i < 14; i++) {
-    addTree(group, -24 - (i % 3) * 5, -15 - i * 26, 1.0 + (i % 2) * 0.3);
+    const tz = -15 - i * 26;
+    const tx = -24 - (i % 3) * 5;
+    addTree(group, tx, tz, 1.0 + (i % 2) * 0.3);
   }
   for (let i = 0; i < 9; i++) {
-    addPalmTree(group, 27 + (i % 2) * 6, -45 - i * 38);
+    const tz = -45 - i * 38;
+    const tx = 27 + (i % 2) * 6;
+    addPalmTree(group, tx, tz);
   }
 
   scene.add(group);
@@ -309,13 +271,13 @@ export function buildCourse(scene) {
 function addTree(group, x, z, scale = 1) {
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.45 * scale, 0.75 * scale, 5 * scale, 10),
-    new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.9 })
+    new THREE.MeshLambertMaterial({ color: 0x6d4c41 })
   );
   trunk.position.set(x, 2.5 * scale, z);
   trunk.castShadow = true;
   group.add(trunk);
 
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x2e7d32 });
   const l1 = new THREE.Mesh(new THREE.SphereGeometry(2.8 * scale, 12, 10), leafMat);
   l1.position.set(x, 6.0 * scale, z);
   l1.castShadow = true;
@@ -329,14 +291,14 @@ function addTree(group, x, z, scale = 1) {
 function addPalmTree(group, x, z) {
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.3, 0.55, 9, 8),
-    new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.9 })
+    new THREE.MeshLambertMaterial({ color: 0x8d6e63 })
   );
   trunk.position.set(x, 4.5, z);
   trunk.rotation.z = 0.08;
   trunk.castShadow = true;
   group.add(trunk);
 
-  const frondMat = new THREE.MeshStandardMaterial({ color: 0x43a047, roughness: 0.8 });
+  const frondMat = new THREE.MeshLambertMaterial({ color: 0x43a047 });
   for (let i = 0; i < 5; i++) {
     const angle = (i / 5) * Math.PI * 2;
     const frond = new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.2, 6), frondMat);
