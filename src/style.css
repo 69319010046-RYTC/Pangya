@@ -32,6 +32,16 @@ body, html {
   top: 14px;
   left: 16px;
   padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 6px;
 }
 
 .course-title {
