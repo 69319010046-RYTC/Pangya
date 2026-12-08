@@ -13,15 +13,24 @@ const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerH
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-// Lighting
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b7d3b, 0.85);
+// Lighting (Bright Coastal Sunlight)
+const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x3b7d3b, 0.95);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.1);
-dirLight.position.set(60, 120, 40);
+const dirLight = new THREE.DirectionalLight(0xfff7e0, 1.35);
+dirLight.position.set(50, 110, 45);
 dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.camera.near = 10;
+dirLight.shadow.camera.far = 300;
+dirLight.shadow.camera.left = -60;
+dirLight.shadow.camera.right = 60;
+dirLight.shadow.camera.top = 60;
+dirLight.shadow.camera.bottom = -60;
 scene.add(dirLight);
 
 // Build Course & Characters
@@ -351,7 +360,7 @@ function animate(now) {
 
     papelGroup.position.set(
       playerGroup.position.x + 2.6,
-      0,
+      0.15 + Math.sin(now * 0.003) * 0.14,
       playerGroup.position.z + 1.2
     );
     papelGroup.rotation.y = -aimAngle + 0.3;
